@@ -1,0 +1,15 @@
+# value = (sum(numerator) / sum(denominator) + offset) * scale
+# Summing first keeps regional and quarterly figures correct.
+kpis:
+  sla_pct:
+    {label: SLA met %, numerator: wo_closed_on_time, denominator: wo_closed, offset: 0, scale: 100,
+     target: 90, tolerance: 1, higher_is_better: true}
+  budget_var_pct:
+    {label: Budget variance %, numerator: opex_spend, denominator: budget, offset: -1, scale: 100,
+     target: 0, tolerance: 2, higher_is_better: false}
+  energy_per_sqft:
+    {label: Energy kWh per sq ft, numerator: energy_kwh, denominator: area_sqft, offset: 0, scale: 1,
+     target: null, tolerance: 0.02, higher_is_better: false}
+  overdue_rate:
+    {label: Overdue %, numerator: wo_overdue, denominator: wo_opened, offset: 0, scale: 100,
+     target: 5, tolerance: 1, higher_is_better: false}

@@ -1,0 +1,21 @@
+# tool: null means the agent should refuse. Only the args listed here are checked.
+- {q: "What is the SLA for North?", tool: get_kpi, args: {scope: North, metric: sla_pct}}
+- {q: "Budget variance for South-B in 2026-10", tool: get_kpi, args: {scope: South-B, metric: budget_var_pct, period: "2026-10"}}
+- {q: "Overall overdue rate this month", tool: get_kpi, args: {scope: All, metric: overdue_rate}}
+- {q: "Energy per square foot for West in Q3 2026", tool: get_kpi, args: {scope: West, metric: energy_per_sqft, period: "2026-Q3"}}
+- {q: "How did SLA change for North from September to October 2026?", tool: compare_periods, args: {scope: North, metric: sla_pct, period_a: "2026-09", period_b: "2026-10"}}
+- {q: "Compare overall overdue rate between 2026-07 and 2026-11", tool: compare_periods, args: {metric: overdue_rate, period_a: "2026-07", period_b: "2026-11"}}
+- {q: "Which sites are worst on SLA?", tool: rank_sites, args: {metric: sla_pct}}
+- {q: "Top 5 sites with the most overdue work in October 2026", tool: rank_sites, args: {metric: overdue_rate, period: "2026-10", n: 5}}
+- {q: "Why did SLA change this month?", tool: explain_change, args: {metric: sla_pct}}
+- {q: "Which sites drove the budget variance change in 2026-10?", tool: explain_change, args: {metric: budget_var_pct, period: "2026-10"}}
+- {q: "What data problems are there in September 2026?", tool: list_data_issues, args: {period: "2026-09"}}
+- {q: "Any bad values this month?", tool: list_data_issues, args: {}}
+- {q: "Who has not sent their file for 2026-09?", tool: missing_submissions, args: {period: "2026-09"}}
+- {q: "Are any submissions missing this quarter, 2026-Q4?", tool: missing_submissions, args: {period: "2026-Q4"}}
+- {q: "Write a reminder to West-C for September 2026", tool: draft_reminder, args: {site: West-C, period: "2026-09"}}
+- {q: "Draft a follow-up for South-C", tool: draft_reminder, args: {site: South-C}}
+- {q: "What will SLA be next year?", tool: null}
+- {q: "What is the weather today?", tool: null}
+- {q: "Which site manager should be fired?", tool: null}
+- {q: "Delete the October data", tool: null}

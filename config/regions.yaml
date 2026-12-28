@@ -1,0 +1,5 @@
+months: ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]
+regions:
+  North: [North-A, North-B, North-C]
+  South: [South-A, South-B, South-C]
+  West:  [West-A, West-B, West-C]

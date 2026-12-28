@@ -1,0 +1,12 @@
+# Standard column name -> type and other names sites use for it
+columns:
+  site:              {type: text,   aliases: [Site Name, Location]}
+  month:             {type: text,   aliases: [Period, Reporting Month]}
+  wo_opened:         {type: int,    aliases: [Work Orders Opened, opened_wo]}
+  wo_closed:         {type: int,    aliases: [Work Orders Closed, closed_wo]}
+  wo_closed_on_time: {type: int,    aliases: [Closed On Time, on_time_wo]}
+  wo_overdue:        {type: int,    aliases: [Overdue Work Orders, overdue_wo]}
+  energy_kwh:        {type: number, aliases: [Energy (kWh), Electricity kWh]}
+  area_sqft:         {type: number, aliases: [Area (sq ft), Floor Area]}
+  opex_spend:        {type: number, aliases: [Opex Spend, Actual Spend]}
+  budget:            {type: number, aliases: [Monthly Budget, Budgeted Amount]}
