@@ -100,6 +100,11 @@ def read_site_file(path, month, site, columns):
             continue
         record[name] = value
 
+    cross_checks(record, report)
+    return record, issues
+
+
+def cross_checks(record, report):
     if record["area_sqft"] == 0:
         report("area_sqft", "zero", "area must be above 0")
         record["area_sqft"] = None
@@ -107,7 +112,6 @@ def read_site_file(path, month, site, columns):
     if on_time is not None and closed is not None and on_time > closed:
         report("wo_closed_on_time", "on_time_exceeds_closed", f"{on_time:.0f} > {closed:.0f}")
         record["wo_closed_on_time"] = None
-    return record, issues
 
 
 def ingest(raw_dir=ROOT / "data" / "raw"):

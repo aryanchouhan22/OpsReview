@@ -17,8 +17,10 @@ HELP = ("I can't answer that from this data. I can: give a KPI, compare two peri
 
 
 class Tools:
-    def __init__(self):
-        self.data, self.issues = ingest()
+    def __init__(self, data=None, issues=None):
+        if data is None:
+            data, issues = ingest()
+        self.data, self.issues = data, issues
         self.kpis = load("kpis.yaml")["kpis"]
         self.months = set(self.data.month)
         self.latest = max(self.months)

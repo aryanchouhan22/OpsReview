@@ -55,7 +55,7 @@ The errors and chat questions were written during development, so these show tha
     python src\evaluate.py
 
 ## Limitations
-- One row per site per month, in `.xlsx` files.
+- One row per site per month. Visitors can upload one .xlsx or .csv file (2 MB, 100 sites, 36 months) using the page template. Uploads are not saved. KPI targets are fixed in `config/kpis.yaml`.
 - Chat handles each question on its own, with no follow-ups.
 - The model can pick the wrong function, so each answer shows what ran.
 - Deck commentary uses templates.

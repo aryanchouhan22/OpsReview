@@ -28,7 +28,7 @@ select{background:var(--deep);color:#fff;border:1px solid #2b574b;border-radius:
 .kpi[aria-pressed=true] em.missed{color:var(--bad)}
 main{max-width:1160px;margin:auto;padding:30px 20px 48px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
 h2{font:500 22px var(--head);margin-bottom:16px}
-.row{display:grid;grid-template-columns:76px 1fr 60px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(60px,130px) 1fr 70px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .row i{display:block;height:10px;border-radius:5px;background:var(--good)}
 .row i.missed{background:var(--bad)}
 .row output{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -44,14 +44,29 @@ form{display:flex;gap:8px}
 input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:text}
 form button{background:var(--good);color:#fff;border:0;border-radius:10px;padding:0 20px;font-weight:600}
 button:disabled{opacity:.5}
+.top button,#source button{background:none;color:#fff;border:1px solid #2b574b;border-radius:8px;padding:8px 12px}
+.top div{flex-wrap:wrap}
+#upload,#source{margin-top:18px;background:var(--deep);border-radius:12px;padding:14px 18px}
+#upload p{margin:6px 0}#upload a{color:var(--mint)}#upload input{border:0;padding:4px;color:#fff}
+#msg{color:#fdba74}
+#problems{max-width:1120px;margin:22px auto -8px;padding:0 20px}#problems summary{cursor:pointer;font-weight:600;color:var(--bad)}#problems ul{max-height:200px;overflow:auto;padding:8px 20px}
+.row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:820px){#kpis{grid-template-columns:1fr 1fr}.kpi{border-radius:14px;margin-bottom:6px}main{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1>OpsReview</h1><div><select id="scope" aria-label="Site or region"></select><select id="period" aria-label="Month"></select></div></div>
+  <div class="top"><h1>OpsReview</h1><div><button id="own">Use your own data</button><select id="scope" aria-label="Site or region"></select><select id="period" aria-label="Month"></select></div></div>
+  <section id="upload" hidden>
+    <p><b>1.</b> Download the template: <a href="/api/template.xlsx">Excel</a> or <a href="/api/template.csv">CSV</a>. Use one row for each site and month, and replace the example rows.</p>
+    <p><b>2.</b> <label>Upload your file <input type="file" id="file" accept=".xlsx,.csv"></label></p>
+    <p>Your file is not saved. Questions you ask, with site and region names and months, go to Google Gemini. Use anonymised data.</p>
+    <p id="msg" role="alert"></p>
+  </section>
+  <p id="source" hidden><span></span> <button id="reset">Back to sample data</button></p>
   <nav id="kpis"></nav>
 </header>
+<details id="problems" hidden><summary></summary><ul></ul></details>
 <main>
   <section><h2 id="title">Loading site data…</h2><div id="rows"></div></section>
   <section id="chat">
@@ -63,7 +78,8 @@ button:disabled{opacity:.5}
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let data, picked=0;
+let data, picked=0, mine={file:null,name:""};
+const post=(url,body)=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...mine,...body})});
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
 const fmt=v=>v==null?"–":v.toFixed(2);
 const month=p=>new Date(p+"-02").toLocaleString("en",{month:"short",year:"numeric"});
@@ -96,14 +112,44 @@ function draw(){
 }
 async function load(){
   try{
-    const r=await fetch(`/api/summary?scope=${$("scope").value}&period=${$("period").value}`);
-    if(!r.ok)throw 0;
-    data=await r.json();
+    const r=await post("/api/summary",{scope:$("scope").value||"All",period:$("period").value});
+    const out=await r.json();
+    if(!r.ok)throw new Error(out.error);
+    data=out;
     fill($("scope"),data.scopes,data.scope,v=>v==="All"?"All sites":v);
     fill($("period"),data.periods,data.period,month);
+    $("problems").hidden=!data.issue_count;
+    $("problems").querySelector("summary").textContent=data.issue_count+" data problems found"+(data.issue_count>100?" (first 100 shown)":"");
+    $("problems").querySelector("ul").replaceChildren(...data.issues.map(t=>el("li",t)));
     draw();
-  }catch{$("title").textContent="Could not load the data. Refresh the page to try again."}
+    return true;
+  }catch(e){
+    $("msg").textContent=e.message||"Could not load the data. Please try again.";
+    if(!data)$("title").textContent=$("msg").textContent;
+    return false;
+  }
 }
+async function use(next){
+  const before=mine;
+  mine=next;$("scope").value="";$("period").value="";$("msg").textContent="";
+  if(!await load()){const why=$("msg").textContent;mine=before;await load();$("msg").textContent=why;return}
+  $("log").replaceChildren();
+  $("upload").hidden=true;$("source").hidden=!mine.file;
+  $("source").querySelector("span").textContent="Showing your file: "+mine.name;
+}
+$("own").onclick=()=>$("upload").hidden=!$("upload").hidden;
+$("reset").onclick=()=>use({file:null,name:""});
+$("file").onchange=()=>{
+  const f=$("file").files[0];
+  if(!f)return;
+  if(f.size>2e6){$("msg").textContent="The file is over 2 MB. Upload a smaller one.";return}
+  const reader=new FileReader();
+  reader.onload=async()=>{
+    await use({file:reader.result.split(",")[1],name:f.name});
+    $("file").value="";
+  };
+  reader.readAsDataURL(f);
+};
 function say(text,cls){
   const p=el("p",text,cls);$("log").append(p);$("log").scrollTop=1e6;return p;
 }
@@ -113,7 +159,7 @@ async function send(question){
   say(question,"me");
   const reply=say("Checking the data…");
   try{
-    const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
+    const r=await post("/api/ask",{question});
     if(!r.ok)throw 0;
     const out=await r.json();
     reply.textContent=out.answer.replaceAll("; ","\n");
