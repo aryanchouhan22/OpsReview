@@ -29,7 +29,7 @@ flowchart LR
 
     python -m venv .venv
     .venv\Scripts\activate
-    pip install -r requirements.txt
+    pip install -r requirements-dev.txt
     python src\generate.py
     python src\report.py
     python src\report.py --approve "Your Name"
@@ -37,7 +37,7 @@ flowchart LR
 Chat needs a Gemini API key from Google AI Studio:
 
     set GEMINI_API_KEY=your-key
-    streamlit run app.py
+    uvicorn app:app --reload
 
 Settings are in `config\`. Set `GEMINI_MODEL` to use another model.
 
@@ -60,3 +60,6 @@ The errors and chat questions were written during development, so these show tha
 - The model can pick the wrong function, so each answer shows what ran.
 - Deck commentary uses templates.
 - Driver analysis shows which sites moved a KPI, not why.
+
+## Deploy on Vercel
+Import the repository, add `GEMINI_API_KEY` under Environment Variables, then deploy.

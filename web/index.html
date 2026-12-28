@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpsReview</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--pine:#0a2a24;--deep:#12382f;--paper:#f4f6f4;--ink:#10211d;--mute:#64746f;--line:#dde4e1;--mint:#6ee7b7;--good:#0e7c66;--bad:#c2410c;--head:"Bricolage Grotesque",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--good);outline-offset:2px}
+header{background:var(--pine);color:#fff;padding:26px max(20px,calc(50% - 580px)) 0}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+h1{font:800 34px/1 var(--head);letter-spacing:-.03em}
+.top div{display:flex;gap:8px}
+select{background:var(--deep);color:#fff;border:1px solid #2b574b;border-radius:8px;padding:8px 12px}
+#kpis{display:grid;grid-template-columns:repeat(4,1fr);margin-top:38px;gap:4px}
+.kpi{display:flex;flex-direction:column;justify-content:flex-start;background:none;border:0;border-radius:14px 14px 0 0;color:#fff;text-align:left;padding:18px 20px 22px}
+.kpi b{display:block;font:800 clamp(30px,4.6vw,52px)/1.15 var(--head);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.kpi span,.kpi small{display:block;color:#a9c4bc}
+.kpi em{font-style:normal;font-size:13px;color:var(--mint)}
+.kpi em.missed{color:#fdba74}
+.kpi[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.kpi[aria-pressed=true] span,.kpi[aria-pressed=true] small{color:var(--mute)}
+.kpi[aria-pressed=true] em{color:var(--good)}
+.kpi[aria-pressed=true] em.missed{color:var(--bad)}
+main{max-width:1160px;margin:auto;padding:30px 20px 48px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+h2{font:500 22px var(--head);margin-bottom:16px}
+.row{display:grid;grid-template-columns:76px 1fr 60px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row i{display:block;height:10px;border-radius:5px;background:var(--good)}
+.row i.missed{background:var(--bad)}
+.row output{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#chat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 18px 40px -28px #0a2a2455}
+#log{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+#log p{white-space:pre-wrap;padding:10px 14px;border-radius:12px;background:var(--paper);align-self:flex-start;max-width:92%}
+#log p.me{background:var(--pine);color:#fff;align-self:flex-end}
+#log small{display:block;color:var(--mute);font-size:12px;margin-top:6px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#chips button{background:none;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px}
+#chips button:hover{border-color:var(--good)}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:text}
+form button{background:var(--good);color:#fff;border:0;border-radius:10px;padding:0 20px;font-weight:600}
+button:disabled{opacity:.5}
+@media(max-width:820px){#kpis{grid-template-columns:1fr 1fr}.kpi{border-radius:14px;margin-bottom:6px}main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>OpsReview</h1><div><select id="scope" aria-label="Site or region"></select><select id="period" aria-label="Month"></select></div></div>
+  <nav id="kpis"></nav>
+</header>
+<main>
+  <section><h2 id="title">Loading site data…</h2><div id="rows"></div></section>
+  <section id="chat">
+    <h2>Ask your data</h2>
+    <div id="log" aria-live="polite"></div>
+    <div id="chips"></div>
+    <form><input id="q" maxlength="300" placeholder="Ask about a site, KPI or month" aria-label="Question" autocomplete="off"><button id="send">Ask</button></form>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let data, picked=0;
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
+const fmt=v=>v==null?"–":v.toFixed(2);
+const month=p=>new Date(p+"-02").toLocaleString("en",{month:"short",year:"numeric"});
+const words={met:"On target",missed:"Target missed",no_target:"No target",no_data:"No data"};
+
+function fill(select,values,current,label){
+  select.replaceChildren(...values.map(v=>new Option(label(v),v,false,v===current)));
+}
+function draw(){
+  $("kpis").replaceChildren(...data.cards.map((c,i)=>{
+    const b=el("button",null,"kpi");
+    b.setAttribute("aria-pressed",i===picked);
+    b.append(el("span",c.label),el("b",fmt(c.value)),el("em",words[c.status],c.status),
+      el("small",c.change==null?"No earlier month to compare":
+        (c.change>0?"+":"")+c.change.toFixed(2)+" vs last month, "+c.trend));
+    if(c.used<c.expected)b.append(el("small",`Data from ${c.used} of ${c.expected} sites`));
+    b.onclick=()=>{picked=i;draw()};
+    return b;
+  }));
+  const c=data.cards[picked];
+  $("title").textContent=c.label+" by site, worst first"+(c.target==null?"":`. Target ${c.target}`);
+  const max=Math.max(...c.sites.map(s=>Math.abs(s.value??0)))||1;
+  $("rows").replaceChildren(...c.sites.map(s=>{
+    const row=el("div",null,"row"),track=el("div"),bar=el("i",null,s.status);
+    bar.style.width=Math.abs(s.value??0)/max*100+"%";
+    track.append(bar);
+    row.append(el("span",s.site),track,el("output",fmt(s.value)));
+    return row;
+  }));
+}
+async function load(){
+  try{
+    const r=await fetch(`/api/summary?scope=${$("scope").value}&period=${$("period").value}`);
+    if(!r.ok)throw 0;
+    data=await r.json();
+    fill($("scope"),data.scopes,data.scope,v=>v==="All"?"All sites":v);
+    fill($("period"),data.periods,data.period,month);
+    draw();
+  }catch{$("title").textContent="Could not load the data. Refresh the page to try again."}
+}
+function say(text,cls){
+  const p=el("p",text,cls);$("log").append(p);$("log").scrollTop=1e6;return p;
+}
+async function send(question){
+  if(!question.trim()||$("send").disabled)return;
+  $("send").disabled=true;$("q").value="";
+  say(question,"me");
+  const reply=say("Checking the data…");
+  try{
+    const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
+    if(!r.ok)throw 0;
+    const out=await r.json();
+    reply.textContent=out.answer.replaceAll("; ","\n");
+    if(out.ran)reply.append(el("small","Answered using "+out.ran.replaceAll("_"," ")));
+  }catch{reply.textContent="That did not go through. Please try again."}
+  $("send").disabled=false;$("log").scrollTop=1e6;
+}
+for(const q of ["Which sites are worst on SLA?","Why did overdue change?","Any data problems?"]){
+  const b=el("button",q);b.onclick=()=>send(q);$("chips").append(b);
+}
+document.querySelector("form").onsubmit=e=>{e.preventDefault();send($("q").value)};
+$("scope").onchange=$("period").onchange=load;
+load();
+</script>
+</body>
+</html>

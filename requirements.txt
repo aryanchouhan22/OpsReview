@@ -2,7 +2,6 @@ pandas
 openpyxl
 pyyaml
 rapidfuzz
-pytest
-python-pptx
 google-genai
-streamlit
+fastapi
+pydantic
